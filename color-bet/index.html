@@ -448,7 +448,7 @@ $('#double').onclick = () => {
   player.push(drawCard());
   settle();
 };
-const prizes = [14, 4, 2, 0.2, 0, 0.2, 2, 4, 14];
+const prizes = [12, 3.7, 2, 0.2, 0, 0.2, 2, 3.7, 12];
 const pins = $('#pins');
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col <= row; col++) {
@@ -457,7 +457,7 @@ for (let row = 0; row < 8; row++) {
   }
 }
 prizes.forEach((value,i) => {
-  const fill = value === 0 ? '#4e5379' : value >= 4 ? '#bc3864' : '#236ca5';
+  const fill = value === 0 ? '#4e5379' : value > 2 ? '#bc3864' : '#236ca5';
   pins.insertAdjacentHTML('beforeend',
     '<g transform="translate('+50*i+' 282)"><rect x="3" y="2" width="44" height="40" rx="7" fill="'+fill+'"/><text x="25" y="28" font-size="17" fill="white" text-anchor="middle">'+value+'×</text></g>');
 });

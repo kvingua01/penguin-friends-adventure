@@ -7,14 +7,14 @@ test("Plinko and racing share credits and lock navigation while playing", async 
   await page.getByText("Drop ball").click();
   const racing = page.getByRole("button",{name:"Horse Racing"});
   await expect(racing).toBeDisabled();
-  await expect(page.locator("#balance")).toHaveText("165");
+  await expect(page.locator("#balance")).toHaveText("155");
   await expect(page.locator("#ball")).toHaveAttribute("cx","25");
   await racing.click();
   await page.locator("#pick").selectOption("1");
   await page.evaluate(() => Math.random = () => 0.3);
   await page.getByText("Start race").click();
   await expect(page.getByRole("button",{name:"Plinko"})).toBeDisabled();
-  await expect(page.locator("#balance")).toHaveText("180",{timeout:8000});
+  await expect(page.locator("#balance")).toHaveText("170",{timeout:8000});
   await expect(page.locator(".champion")).toContainText("Moonbeam");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
 });
@@ -74,6 +74,22 @@ test("Concurrent drops reserve each wager and settle independently", async ({pag
   });
   expect(pending).toEqual([51, "0", true]);
   await expect(page.locator(".falling")).toHaveCount(0);
-  await expect(page.locator("#balance")).toHaveText("1400");
+  await expect(page.locator("#balance")).toHaveText("1200");
   await expect(page.getByText("Drop ball")).toBeEnabled();
+});
+
+test("Plinko returns 85% across all 256 equally likely paths", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/color-bet?game=plinko");
+  const total = await page.evaluate(async () => {
+    let returned = 0;
+    for (let path = 0; path < 256; path++) {
+      let bit = 0;
+      Math.random = () => (path >> bit++) & 1 ? 0.75 : 0.25;
+      const [, multiplier] = await dropBall();
+      returned += Math.round(10 * multiplier);
+    }
+    return returned;
+  });
+  expect(total / (256 * 10)).toBe(0.85);
 });
