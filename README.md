@@ -17,7 +17,7 @@ The server binds `0.0.0.0` on `process.env.PORT || 8080`. Railway's start comman
 
 Open `/color-bet` for weighted roulette with separate play credits. On the title screen, click the b in “bigger” for 50% odds or the d in “world” for 40%. Click the first n in “penguin” for 5% green, 47.5% red and 47.5% black. The penguin adventure stays at `/`.
 
-Select Blackjack at the roulette table or open `/color-bet?game=blackjack`. Both games share play credits in the current tab until reload. Blackjack uses a fresh deck each hand, pays even money, and stands on soft 17.
+Select Blackjack at the roulette table or open `/color-bet?game=blackjack`. Select Slots or open `/color-bet?game=slots` for three reels with seven equally likely symbols each. All three games share play credits in the current tab until reload. Blackjack uses a fresh deck each hand, pays even money, and stands on soft 17.
 
 ## Play
 

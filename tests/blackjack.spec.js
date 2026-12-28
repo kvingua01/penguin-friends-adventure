@@ -23,14 +23,14 @@ test("Blackjack, pushes, soft aces and shared credits", async ({page}) => {
   await expect(page.locator("#message")).toContainText("Push");
   await deal(page,[0,13,4,5,9,17]);
   await expect(page.locator("#house .back")).toHaveCount(1);
-  await expect(page.locator("#switch")).toBeDisabled();
+  await expect(page.getByRole("button", {name:"Roulette"})).toBeDisabled();
   await page.locator("#hit").click();
   await expect(page.locator("#playerTotal")).toContainText("16");
   await expect(page.locator("#double")).toBeDisabled();
   await page.locator("#hit").click();
   await expect(page.locator("#houseTotal")).toContainText("17");
   await expect(page.locator("#balance")).toHaveText("120");
-  await page.locator("#switch").click();
+  await page.getByRole("button", {name:"Roulette"}).click();
   await expect(page.locator("button.green")).toBeVisible();
   await expect(page.locator("#balance")).toHaveText("120");
 });

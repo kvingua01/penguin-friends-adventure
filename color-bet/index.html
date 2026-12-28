@@ -46,7 +46,18 @@ form{padding:12px}
 #grid span{padding:7px 0}
 }
 [hidden]{display:none!important}
-#switch{margin-top:12px;color:#ffe4a4}
+#games{margin:12px auto;display:flex;justify-content:center;gap:6px}
+#games button{padding:10px clamp(7px,2vw,18px)}
+#games [aria-current=true],#pull{background:linear-gradient(#ffeca8,#daa753);color:#281e15}
+#slots{max-width:520px;margin:20px auto;background:linear-gradient(130deg,#6e223a,#310f22);border:4px double #fbd684;box-shadow:0 12px 30px #0006}
+#slots h2{font:italic bold 32px Georgia;color:#ffe49b;margin:5px auto 15px}
+#reels{display:flex;gap:6px;padding:8px;background:#1c0a14;border:2px solid #ca9746;border-radius:14px}
+.reel{flex:1;overflow:hidden;border-radius:6px;height:1.6em;font:bold clamp(40px,12vw,76px) Georgia;color:#ad123a;background:linear-gradient(#c9ab88,#fffbee 30% 70%,#c9ab88)}
+.reel span{display:block;height:1.6em;line-height:1.6}
+#pull{width:100%}
+#slots input{background:#260e1c}
+#slotResult{color:#ffe49b;font-weight:bold;margin:14px 0}
+#slots small{display:block;margin-top:16px;color:#ffe4c9}
 #felt{max-width:630px;margin:14px auto;background:radial-gradient(ellipse,#146345,#06392b)}
 .hand{display:flex;justify-content:center;flex-wrap:wrap;min-height:96px;margin:12px 0}
 .hand:empty:before,.hand:empty:after,.hand span{content:"";width:66px;height:94px;border:1px dashed #f5dc984d;border-radius:7px;margin:2px}
@@ -62,7 +73,11 @@ form{padding:12px}
 </style>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
-<button id="switch">Blackjack</button>
+<fieldset id="games" aria-label="Games">
+<button data-game="roulette">Roulette</button>
+<button data-game="blackjack">Blackjack</button>
+<button data-game="slots">Slots</button>
+</fieldset>
 <div id="roulette">
 <article>
 <figure>
@@ -107,6 +122,20 @@ form{padding:12px}
 <small>Beat the dealer without going over 21. Aces count as 1 or 11. Dealer stands on all 17s.<br>
 Wins pay even money, including blackjack. Ties return your bet. Double doubles your bet and draws one final card.</small>
 </div>
+<form id="slots" hidden>
+<h2>★ Lucky Sevens ★</h2>
+<div id="reels" aria-label="Slot reels">
+<div class="reel"><span>🍒</span></div>
+<div class="reel"><span>7</span></div>
+<div class="reel"><span>⭐</span></div>
+</div>
+<div id="slotResult" role="status">Match two or three symbols</div>
+<fieldset id="slotControls">
+<label class="row">Bet amount <input id="slotBet" type="number" inputmode="numeric" min="1" max="100" value="5" required></label>
+<button id="pull">Spin reels</button>
+</fieldset>
+<small>777 pays 30× · Other triples pay 6× · Any pair pays 2×<br>Returns include your bet. No match loses your bet.</small>
+</form>
 <button type="button" id="restart" hidden>Restart with 100 credits</button>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -184,7 +213,7 @@ for(let n=1;n<=36;n++){
   $('#grid').append(cell);
 }
 
-const bet=$('input'), controls=$('fieldset'), buttons=document.querySelectorAll('section button');
+const bet=$('input'), controls=$('#roulette fieldset'), buttons=document.querySelectorAll('section button');
 let credits=100, choice=null, angle=0;
 function validate(){
   document.getElementById('limit').hidden = !bet.validity.rangeOverflow;
@@ -205,7 +234,7 @@ $('form').onsubmit=async event=>{
   const color=spinColor(Math.random(),choice);
   const win=color===choice;
   const index=color===2 ? pockets.indexOf(0) : 2*Math.floor(Math.random()*18)+color;
-  controls.disabled=switchGame.disabled=true;
+  controls.disabled=games.disabled=true;
   $('.hit')?.classList.remove('hit');
   $('#result').textContent='Spinning…';
   const target=1440-index*360/pockets.length;
@@ -224,26 +253,72 @@ $('form').onsubmit=async event=>{
 };
 $('#restart').onclick=()=>location.reload();
 const stake = $('#stake');
-const switchGame = $('#switch');
+const games = $('#games');
 let playing = false;
 let deck, player, dealer, wager;
 
-function selectGame(cards) {
-  $('#roulette').hidden = cards;
-  $('#blackjack').hidden = !cards;
-  switchGame.textContent = cards ? 'Roulette' : 'Blackjack';
-  document.title = $('h1').textContent = 'Color Bet · ' + (cards ? 'Blackjack' : 'Roulette');
+const tabs = [...games.querySelectorAll('button')];
+function selectGame(active) {
+  for (const tab of tabs) {
+    document.getElementById(tab.dataset.game).hidden = tab !== active;
+    tab.setAttribute('aria-current', String(tab === active));
+  }
+  document.title = $('h1').textContent = 'Color Bet · ' + active.textContent;
 }
-switchGame.onclick = () => selectGame($('#blackjack').hidden);
-selectGame(new URLSearchParams(location.search).get('game') === 'blackjack');
+for (const tab of tabs) tab.onclick = () => selectGame(tab);
+const initial = new URLSearchParams(location.search).get('game');
+selectGame(tabs.find(tab => tab.dataset.game === initial) || tabs[0]);
+
+const slotBet = $('#slotBet');
+const symbols = ['🍒','🍋','🍇','🔔','⭐','💎','7'];
+const reels = [...document.querySelectorAll('.reel')];
+
+async function spinReel(reel, index, stop) {
+  const strip = document.createElement('div');
+  strip.append(reel.firstElementChild);
+  const steps = 14 + index * 5;
+  for (let i = 1; i <= steps; i++) {
+    const cell = document.createElement('span');
+    cell.textContent = symbols[(stop + steps - i) % symbols.length];
+    strip.append(cell);
+  }
+  reel.replaceChildren(strip);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await strip.animate([
+      { transform: 'translateY(0)' },
+      { transform: 'translateY(-' + steps * 100 / (steps + 1) + '%)' }
+    ], { duration: 900 + index * 350, easing: 'cubic-bezier(.22,.45,.28,1)' }).finished;
+  }
+  reel.replaceChildren(strip.lastElementChild);
+}
+
+$('#slots').onsubmit = async event => {
+  event.preventDefault();
+  if (games.disabled || !slotBet.validity.valid) return;
+  const amount = slotBet.valueAsNumber;
+  games.disabled = $('#slotControls').disabled = true;
+  $('#slotResult').textContent = 'Spinning…';
+  const stops = reels.map(() => Math.floor(Math.random() * symbols.length));
+  await Promise.all(reels.map((reel, i) => spinReel(reel, i, stops[i])));
+  const distinct = new Set(stops).size;
+  const triple = symbols[stops[0]] === '7' ? 30 : 6;
+  const multiplier = distinct === 1 ? triple : distinct === 2 ? 2 : 0;
+  const change = amount * (multiplier - 1);
+  credits += change;
+  $('#slotResult').textContent = multiplier
+    ? multiplier + '× · Won ' + change + ' credits'
+    : 'No match · Lost ' + amount + ' credits';
+  $('#slotControls').disabled = false;
+  updateBalance();
+};
 
 function updateBalance() {
   $('#balance').textContent = credits;
-  bet.max = stake.max = credits;
+  bet.max = stake.max = slotBet.max = credits;
   bet.placeholder = '1–' + credits;
-  controls.hidden = $('#actions').hidden = credits === 0;
+  controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits === 0;
   $('#restart').hidden = credits > 0;
-  switchGame.disabled = false;
+  games.disabled = false;
   validate();
 }
 
@@ -283,7 +358,7 @@ function renderHand(message) {
   showHand('#player', player);
   $('#message').textContent = message;
   $('#turn').hidden = !playing;
-  stake.disabled = switchGame.disabled = $('#deal').hidden = playing;
+  stake.disabled = games.disabled = $('#deal').hidden = playing;
   $('#double').disabled = player.length !== 2 || wager * 2 > credits;
 }
 
