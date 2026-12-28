@@ -1,143 +1,179 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Color Bet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Bet · Roulette</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#35255e,transparent 70%),#100e1d;color:white;font:16px system-ui}
-main{width:min(440px,94vw);padding:22px 16px;text-align:center}
-header,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1{font:bold italic clamp(24px,7vw,36px) Arial;letter-spacing:-1.5px;margin:0}
-button,input{font:inherit;color:inherit;border:0;border-radius:12px;padding:12px;background:#302b47}
-button{cursor:pointer;font-weight:750}
-#boost{font:inherit;padding:0 6px;background:#d4ff64;color:#17122a;transform:rotate(-6deg);border-radius:6px}
-#boost[aria-pressed=true]{box-shadow:0 0 18px #ccff65}
-small{color:#c1bad8;font-size:13px}
-#balance{color:#d4ff64;font-weight:bold}
-.stage{margin:22px 0;background:radial-gradient(ellipse,#503598,#241c41 75%);border:1px solid #514370;border-radius:26px;padding:18px 0;overflow:hidden}
-#odds{color:#d4ff64;font-weight:700}
-#cube{width:92px;height:92px;margin:46px auto;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(-26deg)}
-.face{position:absolute;inset:0;background:linear-gradient(145deg,#ffffff50,transparent),var(--color);border:2px solid #ffffff60;border-radius:14px;display:grid;grid-template-columns:repeat(3,1fr);padding:10px;place-items:center;backface-visibility:hidden}
-i{background:#17112e;border-radius:50%;width:14px;height:14px;box-shadow:0 2px #ffffff66}
-@keyframes tumble{from{transform:rotateX(700deg) rotateY(334deg)}}
-.rolling{animation:tumble .85s ease-out}
-@media(prefers-reduced-motion:reduce){.rolling{animation:none}}
-fieldset{border:none;padding:0;margin:0;min-width:0;text-align:left}
-section{margin:10px 0 20px}
-section button{flex:1;padding:10px 0;font-size:14px}
-section button:before{content:"";display:block;margin:0 auto 6px;width:26px;height:26px;border-radius:50%;background:var(--color)}
-section button[aria-pressed=true]{outline:2px solid var(--color);background:#443958}
-label{display:flex;align-items:center;justify-content:space-between}
-input{width:52%;border:1px solid #655884}
-#roll,#restart{width:100%;margin:16px 0 12px;background:#d4ff64;color:#19142a;font-size:19px}
-button:disabled{opacity:.52;cursor:default}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#175645,#041915 80%);color:ivory;font:16px system-ui}
+main{width:min(940px,96vw);padding:18px;text-align:center}
+header,.row,section{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{border-bottom:1px solid #dabb7166;padding-bottom:16px}
+h1{font:italic bold clamp(24px,5vw,42px) Georgia;margin:0;color:#ffe4a4}
+small{color:#b9d7cc}
+strong,#balance,#result{color:#ffe4a4}
+article{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:5%;margin:32px 0}
+figure{margin:0;position:relative}
+.rim{position:relative;width:92%;margin:14px auto 22px}
+canvas{display:block;width:100%;border-radius:50%;box-shadow:0 12px 28px #0009}
+.rim:before{content:"";position:absolute;top:5%;left:50%;transform:translateX(-50%);width:4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,white,#fff9dd 42%,#957951);box-shadow:0 2px 4px black;z-index:1}
+fieldset{margin:0;padding:0;min-width:0;border:none}
+form{min-width:0;background:#0b503b;border:1px solid #d3ba80;border-radius:18px;padding:20px;box-shadow:inset 0 0 36px #002c22}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,1fr);grid-auto-flow:column;border:1px solid #eddfb4;margin:18px 0 12px}
+#grid span{border:1px solid #eddfb4;padding:10px 0;font:bold clamp(11px,2.8vw,16px) Georgia}
+.red{background:#bc2435}.black{background:#12191e}
+#grid .hit{box-shadow:inset 0 0 0 3px #ffdb59;color:#ffdb59}
+button,input{border:1px solid #dac086;border-radius:9px;font:inherit;color:inherit;padding:12px;background:#092d25}
+button{cursor:pointer;font-weight:bold}
+section button{flex:1}
+[aria-pressed=true]{outline:3px solid #ffe899;outline-offset:2px}
+[aria-pressed=true]:before{content:"✓ "}
+label{margin:20px 0 14px}
+input{width:50%}
+#spin,#restart{background:linear-gradient(#ffeba8,#dbac55);color:#212214;width:100%}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:740px){
+main{max-width:480px;padding:10px}
+article{display:block;margin:12px 0}
+.rim{width:min(57vw,242px);margin:10px auto}
+figure{margin-bottom:14px}
+.rim:before{width:min(3vw,12px);top:5%}
+form{padding:12px}
+#grid span{padding:7px 0}
+}
 </style>
 <main>
-<header><h1>COLOR <button id="boost" aria-label="B — activate 50/50 odds" aria-pressed="false">B</button>ET</h1>
-<div><span id="balance">100</span><br><small>play credits</small></div></header>
-<div class="stage">
-<div id="odds" aria-live="polite">40% win chance</div>
-<div id="cube" aria-hidden="true"></div>
-<div id="result" role="status">Pick a color and enter your bet</div>
-</div>
+<header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
+<article>
+<figure>
+<div class="rim"><canvas width="960" height="960" aria-label="Roulette wheel"></canvas></div>
+<figcaption id="result" role="status">Choose red or black</figcaption>
+</figure>
 <form>
 <fieldset>
-<strong>Choose your color</strong>
-<section></section>
-<label>Bet amount <input type="number" inputmode="numeric" min="1" max="100" required placeholder="1–100"></label>
-<button id="roll" disabled>Roll the die</button>
+<div class="row"><b>Color bets</b><strong id="odds"></strong></div>
+<div id="grid" aria-hidden="true"></div>
+<section>
+<button type="button" class="red" aria-pressed="false">Red</button>
+<button type="button" class="black" aria-pressed="false">Black</button>
+</section>
+<label class="row">Bet amount<input type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" required></label>
+<button id="spin" disabled>Spin wheel</button>
 </fieldset>
+<button type="button" id="restart" hidden>Restart with 100 credits</button>
 </form>
-<button id="restart" hidden>Start over with 100 credits</button>
-<small>Match your color to win your bet amount.<br>Miss and you lose that amount.</small>
+</article>
+<small>Weighted roulette · A match wins your bet amount. A miss costs that amount.</small>
 </main>
 <script>
 const $ = selector => document.querySelector(selector);
-const colors = {Pink:'#ff739c', Blue:'#60bdff', Mint:'#53efbd', Gold:'#ffcb55', Violet:'#ba91ff'};
-const cube = $('#cube'), bet = $('input'), controls = $('fieldset');
-const boost = $('#boost'), roll = $('#roll'), result = $('#result');
-let credits = 100, chance = .4, choice = null;
+const wheel = $('canvas'), ctx = wheel.getContext('2d');
+const pockets = [32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const colors = ['Red','Black'];
+const chance = new URLSearchParams(location.search).get('mode') === 'even' ? .5 : .4;
+$('#odds').textContent = chance*100 + '% win chance';
 
-const rotations = ['Y0','Y90','Y180','Y270','X90','X-90'];
-const patterns = ['13579','1379','19','159','5','134679'];
-rotations.forEach((rotation,index) => {
-  const face = document.createElement('div');
-  face.className = 'face';
-  face.style.transform = 'rotate'+rotation[0]+'('+rotation.slice(1)+'deg) translateZ(46px)';
-  for (const n of patterns[index]) {
-    const pip = document.createElement('i');
-    pip.style.gridArea = Math.ceil(n/3)+' / '+((n-1)%3+1);
-    face.append(pip);
-  }
-  cube.append(face);
-});
-
-function showDie(color) {
-  const others = Object.keys(colors).filter(name => name !== color);
-  [...cube.children].forEach((face,index) => {
-    const name = index ? others[(index-1)%others.length] : color;
-    face.style.setProperty('--color', colors[name] || '#f5edff');
-  });
+ctx.translate(480,480);
+function circle(radius,fill) {
+  ctx.beginPath();
+  ctx.arc(0,0,radius,0,2*Math.PI);
+  ctx.fillStyle = fill;
+  ctx.fill();
 }
-showDie(null);
-
-boost.onclick = () => {
-  chance = .5;
-  boost.setAttribute('aria-pressed','true');
-  $('#odds').textContent = '50/50 · 50% win chance';
-};
-document.addEventListener('keydown', event => {
-  if (event.key.toLowerCase() === 'b' && !event.ctrlKey && !event.metaKey && !event.altKey)
-    boost.click();
+const brass = ctx.createLinearGradient(-340,-340,340,340);
+['#935323','#ffe299','#986029','#ffebb2','#995313'].forEach((color,i)=>brass.addColorStop(i/4,color));
+circle(480,brass);
+circle(466,'#482117');
+circle(448,brass);
+const step = Math.PI/18;
+ctx.font='bold 32px Georgia';
+ctx.textAlign='center';
+pockets.forEach((number,i)=>{
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.arc(0,0,441,-Math.PI/2-step/2,-Math.PI/2+step/2);
+  ctx.fillStyle=i%2?'#101619':'#bf2032';
+  ctx.fill();
+  ctx.strokeStyle='#eaca89';
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.fillStyle='white';
+  ctx.fillText(number,0,-340);
+  ctx.rotate(step);
 });
-
-function validate() {
-  roll.disabled = !choice || !bet.validity.valid;
+circle(312,brass);
+circle(298,'#28170f');
+circle(280,'#713525');
+circle(272,'#381d18');
+circle(222,brass);
+circle(215,'#124636');
+ctx.fillStyle=brass;
+for(let i=0;i<8;i++){
+  ctx.rotate(Math.PI/4);
+  ctx.fillRect(-7,-160,14,160);
+  ctx.beginPath();
+  ctx.arc(0,-160,18,0,2*Math.PI);
+  ctx.fill();
 }
-bet.oninput = validate;
-for (const [name,color] of Object.entries(colors)) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = name;
-  button.style.setProperty('--color',color);
-  button.setAttribute('aria-pressed','false');
-  button.onclick = () => {
-    choice = name;
-    for (const item of $('section').children)
-      item.setAttribute('aria-pressed',String(item === button));
+circle(80,brass);
+circle(60,'#51291e');
+circle(48,brass);
+
+for(let n=1;n<=36;n++){
+  const cell=document.createElement('span');
+  cell.textContent=n;
+  cell.id='n'+n;
+  cell.className=colors[pockets.indexOf(n)%2].toLowerCase();
+  cell.style.gridRow=3-(n-1)%3;
+  cell.style.gridColumn=Math.ceil(n/3);
+  $('#grid').append(cell);
+}
+
+const bet=$('input'), controls=$('fieldset'), buttons=document.querySelectorAll('section button');
+let credits=100, choice=null, angle=0;
+function validate(){
+  $('#spin').disabled=choice===null || !bet.validity.valid;
+}
+bet.oninput=validate;
+buttons.forEach((button,index)=>{
+  button.onclick=()=>{
+    choice=index;
+    buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
     validate();
   };
-  $('section').append(button);
-}
-
-$('form').onsubmit = event => {
+});
+$('form').onsubmit=async event=>{
   event.preventDefault();
-  if (controls.disabled || !choice || !bet.validity.valid) return;
-  const amount = bet.valueAsNumber;
-  const win = Math.random() < chance;
-  const others = Object.keys(colors).filter(name => name !== choice);
-  const landed = win ? choice : others[Math.floor(Math.random()*others.length)];
-  controls.disabled = boost.disabled = true;
-  result.textContent = 'Rolling…';
-  cube.classList.add('rolling');
-  setTimeout(() => showDie(landed), 350);
-  setTimeout(() => {
-    cube.classList.remove('rolling');
-    credits += win ? amount : -amount;
-    $('#balance').textContent = credits;
-    result.textContent = landed + (win ? ' · You won ' : ' · You lost ') + amount + (amount === 1 ? ' credit' : ' credits');
-    bet.value = '';
-    bet.max = credits;
-    bet.placeholder = '1–'+credits;
-    choice = null;
-    $('section [aria-pressed=true]').setAttribute('aria-pressed','false');
-    controls.disabled = boost.disabled = false;
-    validate();
-    $('form').hidden = credits === 0;
-    $('#restart').hidden = credits > 0;
-  }, 850);
+  if(controls.disabled || choice===null || !bet.validity.valid) return;
+  const amount=bet.valueAsNumber;
+  const win=Math.random()<chance;
+  const color=win?choice:1-choice;
+  const index=2*Math.floor(Math.random()*18)+color;
+  controls.disabled=true;
+  $('.hit')?.classList.remove('hit');
+  $('#result').textContent='Spinning…';
+  const target=1440-index*10;
+  const spin=wheel.animate([
+    {transform:'rotate('+angle+'deg)'},
+    {transform:'rotate('+target+'deg)'}
+  ],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2800,easing:'cubic-bezier(.15,.55,.12,1)'});
+  await spin.finished;
+  angle=-index*10;
+  wheel.style.transform='rotate('+angle+'deg)';
+  $('#n'+pockets[index]).classList.add('hit');
+  credits+=win?amount:-amount;
+  $('#balance').textContent=credits;
+  $('#result').textContent=pockets[index]+' '+colors[color]+(win?' · Won ':' · Lost ')+amount;
+  bet.value='';
+  bet.max=credits;
+  bet.placeholder='1–'+credits;
+  buttons[choice].setAttribute('aria-pressed','false');
+  choice=null;
+  controls.disabled=false;
+  controls.hidden=credits===0;
+  $('#restart').hidden=credits>0;
+  validate();
 };
-$('#restart').onclick = () => location.reload();
+$('#restart').onclick=()=>location.reload();
 </script>
 </html>

@@ -552,3 +552,11 @@ body:has(#battleControls:not([hidden])) .panel button:focus {
     min-height: 36px;
   }
 }
+
+.table-link {
+  color: inherit;
+  text-decoration: none;
+}
+.table-link:hover, .table-link:focus-visible {
+  text-decoration: underline;
+}
