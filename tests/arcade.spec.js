@@ -115,3 +115,19 @@ test("Five Plinko balls can launch 350 ms apart", async ({page}) => {
   await expect(page.locator(".falling")).toHaveCount(5);
   await expect(page.locator("#balance")).toHaveText("75");
 });
+
+test("Both 0.2× pockets briefly show three confetti pieces", async ({page}) => {
+  await page.goto("/color-bet?game=plinko");
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+2000));
+  for (const rights of [3, 5]) {
+    await page.evaluate(n => {
+      Math.random = () => n-- > 0 ? 0.75 : 0.25;
+      document.querySelector("#plinko").requestSubmit();
+    }, rights);
+    await page.clock.runFor(2300);
+    await expect(page.locator(".confetti rect")).toHaveCount(3);
+    await page.clock.runFor(350);
+    await expect(page.locator(".confetti")).toHaveCount(0);
+  }
+});

@@ -503,7 +503,8 @@ function celebrate(slot) {
   burst.classList.add('confetti');
   burst.setAttribute('aria-hidden','true');
   pins.parentNode.append(burst);
-  const count = prizes[slot] >= 10 ? 64 : 36;
+  const tiny = prizes[slot] === 0.2;
+  const count = tiny ? 3 : prizes[slot] >= 10 ? 64 : 36;
   const start = 25 + slot * 50;
   const pieces = Array.from({length: count}, (_, i) => {
     const piece = document.createElementNS(pins.namespaceURI,'rect');
@@ -513,10 +514,10 @@ function celebrate(slot) {
     burst.append(piece);
     return piece;
   });
-  animateRound(1250, t => {
+  animateRound(tiny ? 350 : 1250, t => {
     pieces.forEach((piece,i) => {
-      const x = start + t * (225-start + 300*Math.sin(i*2.4));
-      const y = 280 - t*(650+180*Math.cos(i*5)) + 920*t*t;
+      const x = tiny ? start + (i-1)*24*t : start + t * (225-start + 300*Math.sin(i*2.4));
+      const y = tiny ? 280 - (100 + 25*i)*t + 145*t*t : 280 - t*(650+180*Math.cos(i*5)) + 920*t*t;
       piece.setAttribute('transform','translate('+x+' '+y+') rotate('+(i*43+t*720)+')');
     });
     burst.setAttribute('opacity',Math.min(1,4*(1-t)));
@@ -552,7 +553,7 @@ async function dropBall() {
   if (inFlight === 1) marker.removeAttribute('visibility');
   $('#pins .landed')?.classList.remove('landed');
   pins.querySelectorAll('rect')[slot].classList.add('landed');
-  if (prizes[slot] >= 4) celebrate(slot);
+  if (prizes[slot] === 0.2 || prizes[slot] >= 4) celebrate(slot);
   return [prizes[slot]+'×', prizes[slot]];
 }
 
