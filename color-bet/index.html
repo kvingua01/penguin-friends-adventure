@@ -45,9 +45,25 @@ figure{margin-bottom:14px}
 form{padding:12px}
 #grid span{padding:7px 0}
 }
+[hidden]{display:none!important}
+#switch{margin-top:12px;color:#ffe4a4}
+#felt{max-width:630px;margin:14px auto;background:radial-gradient(ellipse,#146345,#06392b)}
+.hand{display:flex;justify-content:center;flex-wrap:wrap;min-height:96px;margin:12px 0}
+.hand:empty:before,.hand:empty:after,.hand span{content:"";width:66px;height:94px;border:1px dashed #f5dc984d;border-radius:7px;margin:2px}
+.hand span{background:ivory;color:#161925;text-align:left;padding:5px;font:bold 19px Georgia;box-shadow:0 4px 9px #0006}
+.hand span:after{content:attr(data-suit);display:block;text-align:center;font-size:36px}
+.hand .scarlet{color:#ae1731}
+.hand .back{border:4px solid ivory;background:repeating-linear-gradient(45deg,#243b66 0 4px,#6682ad 4px 6px)}
+#message{color:#ffe4a4;border-block:1px solid #ffe4a452;padding:10px;font:bold 21px Georgia}
+#actions,#restart{max-width:400px;margin:auto}
+#turn button{flex:1;padding-inline:5px}
+#deal,#hit{background:#ffdd91;color:#202214}
+#deal{width:100%}
 </style>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
+<button id="switch">Blackjack</button>
+<div id="roulette">
 <article>
 <figure>
 <div class="rim"><canvas width="960" height="960" aria-label="Roulette wheel"></canvas></div>
@@ -65,11 +81,33 @@ form{padding:12px}
 <p id="limit" role="status" hidden>Lower your bet to fit your balance.</p>
 <button id="spin" disabled>Spin wheel</button>
 </fieldset>
-<button type="button" id="restart" hidden>Restart with 100 credits</button>
+
 </form>
 </article>
 <small>Weighted roulette · A match wins your bet amount. A miss costs that amount.</small>
 </main>
+</div>
+<div id="blackjack" hidden>
+<form id="felt">
+  <strong>Dealer <span id="houseTotal"></span></strong>
+  <div class="hand" id="house"></div>
+  <div id="message" role="status">Place your bet to deal</div>
+  <div class="hand" id="player"></div>
+  <strong>You <span id="playerTotal"></span></strong>
+  <div id="actions">
+    <label class="row">Bet amount <input id="stake" type="number" min="1" max="100" value="10" required inputmode="numeric"></label>
+    <button id="deal">Deal</button>
+    <div class="row" id="turn" hidden>
+      <button type="button" id="hit">Hit</button>
+      <button type="button" id="stand">Stand</button>
+      <button type="button" id="double">Double</button>
+    </div>
+  </div>
+</form>
+<small>Beat the dealer without going over 21. Aces count as 1 or 11. Dealer stands on all 17s.<br>
+Wins pay even money, including blackjack. Ties return your bet. Double doubles your bet and draws one final card.</small>
+</div>
+<button type="button" id="restart" hidden>Restart with 100 credits</button>
 <script>
 const $ = selector => document.querySelector(selector);
 const wheel = $('canvas'), ctx = wheel.getContext('2d');
@@ -167,7 +205,7 @@ $('form').onsubmit=async event=>{
   const color=spinColor(Math.random(),choice);
   const win=color===choice;
   const index=color===2 ? pockets.indexOf(0) : 2*Math.floor(Math.random()*18)+color;
-  controls.disabled=true;
+  controls.disabled=switchGame.disabled=true;
   $('.hit')?.classList.remove('hit');
   $('#result').textContent='Spinning…';
   const target=1440-index*360/pockets.length;
@@ -180,15 +218,115 @@ $('form').onsubmit=async event=>{
   wheel.style.transform='rotate('+angle+'deg)';
   $('#n'+pockets[index]).classList.add('hit');
   credits+=win?amount:-amount;
-  $('#balance').textContent=credits;
   $('#result').textContent=pockets[index]+' '+colors[color]+(win?' · Won ':' · Lost ')+amount;
-  bet.max=credits;
-  bet.placeholder='1–'+credits;
   controls.disabled=false;
-  controls.hidden=credits===0;
-  $('#restart').hidden=credits>0;
-  validate();
+  updateBalance();
 };
 $('#restart').onclick=()=>location.reload();
+const stake = $('#stake');
+const switchGame = $('#switch');
+let playing = false;
+let deck, player, dealer, wager;
+
+function selectGame(cards) {
+  $('#roulette').hidden = cards;
+  $('#blackjack').hidden = !cards;
+  switchGame.textContent = cards ? 'Roulette' : 'Blackjack';
+  document.title = $('h1').textContent = 'Color Bet · ' + (cards ? 'Blackjack' : 'Roulette');
+}
+switchGame.onclick = () => selectGame($('#blackjack').hidden);
+selectGame(new URLSearchParams(location.search).get('game') === 'blackjack');
+
+function updateBalance() {
+  $('#balance').textContent = credits;
+  bet.max = stake.max = credits;
+  bet.placeholder = '1–' + credits;
+  controls.hidden = $('#actions').hidden = credits === 0;
+  $('#restart').hidden = credits > 0;
+  switchGame.disabled = false;
+  validate();
+}
+
+function drawCard() {
+  return deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
+}
+
+function total(hand) {
+  let sum = 0;
+  for (const card of hand) sum += Math.min(card % 13 + 1, 10);
+  if (sum <= 11 && hand.some(card => card % 13 === 0)) sum += 10;
+  return sum;
+}
+
+function showHand(id, hand, hideSecond = false) {
+  const row = $(id);
+  row.replaceChildren();
+  $(id+'Total').textContent = '· ' + total(hideSecond ? hand.slice(0,1) : hand);
+  hand.forEach((card, index) => {
+    const face = document.createElement('span');
+    const suit = '♠♥♦♣'[Math.floor(card / 13)];
+    const rank = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'][card % 13];
+    if (hideSecond && index === 1) {
+      face.className = 'back';
+      face.setAttribute('aria-label','Face down');
+    } else {
+      face.textContent = rank + suit;
+      face.dataset.suit = suit;
+      if ('♥♦'.includes(suit)) face.className = 'scarlet';
+    }
+    row.append(face);
+  });
+}
+
+function renderHand(message) {
+  showHand('#house', dealer, playing);
+  showHand('#player', player);
+  $('#message').textContent = message;
+  $('#turn').hidden = !playing;
+  stake.disabled = switchGame.disabled = $('#deal').hidden = playing;
+  $('#double').disabled = player.length !== 2 || wager * 2 > credits;
+}
+
+function settle() {
+  const score = total(player);
+  const natural = player.length === 2 && score === 21;
+  if (!natural && score <= 21) {
+    while (total(dealer) < 17) dealer.push(drawCard());
+  }
+  const house = total(dealer);
+  const lost = score > 21 || (house <= 21 && house > score);
+  const change = score === house && score <= 21 ? 0 : lost ? -wager : wager;
+  const reason = score > 21 ? 'Bust' : house > 21 ? 'Dealer busts' :
+    natural ? 'Blackjack' : house === 21 && dealer.length === 2 ? 'Dealer blackjack' : 'Hand over';
+  credits += change;
+  playing = false;
+  renderHand(reason + ' · ' + (change === 0 ? 'Push' : (lost ? 'Lost ' : 'Won ') + wager));
+  updateBalance();
+}
+
+$('#felt').onsubmit = event => {
+  event.preventDefault();
+  if (playing || !stake.validity.valid) return;
+  wager = stake.valueAsNumber;
+  deck = Array.from({length:52}, (_,i) => i);
+  player = [drawCard()];
+  dealer = [drawCard()];
+  player.push(drawCard());
+  dealer.push(drawCard());
+  playing = true;
+  if (total(player) === 21 || total(dealer) === 21) settle();
+  else renderHand('Your turn');
+};
+$('#hit').onclick = () => {
+  player.push(drawCard());
+  if (total(player) >= 21) settle();
+  else renderHand('Your turn');
+};
+$('#stand').onclick = settle;
+$('#double').onclick = () => {
+  wager *= 2;
+  player.push(drawCard());
+  settle();
+};
 </script>
 </html>
