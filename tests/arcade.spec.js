@@ -52,3 +52,25 @@ test("All four inner Plinko pockets return one fifth of the bet", async ({ page 
   await expect(page.locator("#balance")).toHaveText("0.4");
   await expect(page.locator("#restart")).toBeVisible();
 });
+
+test("Concurrent drops reserve each wager and settle independently", async ({page}) => {
+  await page.goto("/color-bet?game=plinko");
+  const pending = await page.evaluate(() => {
+    const form = document.querySelector("#plinko");
+    const input = form.querySelector("input");
+    input.value = "1";
+    Math.random = () => 0;
+    for (let i = 0; i < 50; i++) form.requestSubmit();
+    input.value = "50";
+    Math.random = () => 0.99;
+    form.requestSubmit();
+    form.requestSubmit();
+    return [document.querySelectorAll(".falling").length,
+      document.querySelector("#balance").textContent,
+      document.querySelector("#restart").hidden];
+  });
+  expect(pending).toEqual([51, "0", true]);
+  await expect(page.locator(".falling")).toHaveCount(0);
+  await expect(page.locator("#balance")).toHaveText("1400");
+  await expect(page.getByText("Drop ball")).toBeEnabled();
+});

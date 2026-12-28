@@ -160,7 +160,7 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <g id="pins"></g>
 <circle id="ball" cx="225" cy="12" r="9" fill="#ffdf68" stroke="white" stroke-width="2"/>
 </svg>
-<p role="status">Drop a ball to land in a multiplier</p>
+<p role="status">Drop more balls while others bounce</p>
 <fieldset>
 <label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
 <button>Drop ball</button>
@@ -353,15 +353,17 @@ $('#slots').onsubmit = async event => {
   updateBalance();
 };
 
+let inFlight = 0;
 function updateBalance() {
   credits = Math.round(credits * 10) / 10;
   $('#balance').textContent = credits;
   for (const input of document.querySelectorAll('input[type=number]')) input.max = credits;
-  for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits < 1;
+  for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits < 1 && !inFlight;
   bet.placeholder = '1–' + credits;
   controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits < 1;
-  $('#restart').hidden = credits >= 1;
-  games.disabled = false;
+  $('#restart').hidden = credits >= 1 || inFlight > 0;
+  games.disabled = inFlight > 0;
+  $('#plinko button').disabled = credits < 1;
   validate();
 }
 
@@ -475,10 +477,16 @@ function animateRound(duration, paint) {
 }
 
 async function dropBall() {
-  $('#pins .landed')?.classList.remove('landed');
+  const marker = $('#ball');
+  if (inFlight === 1) $('#pins .landed')?.classList.remove('landed');
   const path = [225];
   for (let i=0; i<8; i++) path.push(path[i] + (Math.random()<0.5 ? -25 : 25));
-  const ball = $('#ball');
+  const ball = marker.cloneNode();
+  ball.removeAttribute('id');
+  ball.removeAttribute('visibility');
+  ball.classList.add('falling');
+  marker.setAttribute('visibility','hidden');
+  marker.parentNode.append(ball);
   await animateRound(2200, t => {
     const progress = t * 9;
     const i = Math.min(8,Math.floor(progress));
@@ -487,6 +495,11 @@ async function dropBall() {
     ball.setAttribute('cy', i===8 ? 274 : 28+32*i+(i===7 ? 22 : 32)*u-60*u*(1-u));
   });
   const slot = (path[8]-25)/50;
+  ball.remove();
+  marker.setAttribute('cx',path[8]);
+  marker.setAttribute('cy',274);
+  if (inFlight === 1) marker.removeAttribute('visibility');
+  $('#pins .landed')?.classList.remove('landed');
   pins.querySelectorAll('rect')[slot].classList.add('landed');
   return [prizes[slot]+'×', prizes[slot]];
 }
@@ -529,7 +542,7 @@ function setupRound(form, play) {
     if (games.disabled || !input.validity.valid) return;
     const amount = input.valueAsNumber;
     games.disabled = field.disabled = true;
-    status.textContent = play === race ? 'Off they go!' : 'Dropping…';
+    status.textContent = 'Off they go!';
     const [label,multiplier] = await play();
     const change = Math.round(amount * (multiplier - 1) * 10) / 10;
     credits += change;
@@ -538,7 +551,24 @@ function setupRound(form, play) {
     updateBalance();
   };
 }
-setupRound($('#plinko'), dropBall);
+const plinko = $('#plinko');
+plinko.onsubmit = async event => {
+  event.preventDefault();
+  const input = plinko.querySelector('input');
+  if (!input.validity.valid || credits < 1) return;
+  const amount = input.valueAsNumber;
+  const status = plinko.querySelector('p');
+  credits -= amount;
+  inFlight++;
+  updateBalance();
+  status.textContent = 'In play · ' + inFlight;
+  const [label, multiplier] = await dropBall();
+  const payout = Math.round(amount * multiplier * 10) / 10;
+  credits += payout;
+  inFlight--;
+  updateBalance();
+  status.textContent = label + ' · Returned ' + payout + (inFlight ? ' · In play · ' + inFlight : '');
+};
 setupRound($('#racing'), race);
 </script>
 </html>
