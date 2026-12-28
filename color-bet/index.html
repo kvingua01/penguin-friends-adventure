@@ -166,8 +166,6 @@ $('form').onsubmit=async event=>{
   bet.value='';
   bet.max=credits;
   bet.placeholder='1–'+credits;
-  buttons[choice].setAttribute('aria-pressed','false');
-  choice=null;
   controls.disabled=false;
   controls.hidden=credits===0;
   $('#restart').hidden=credits>0;

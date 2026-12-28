@@ -18,3 +18,21 @@ for (const [letter, balance] of [["b", 110], ["d", 90], ["D", 90]]) {
     await expect(table.locator(".hit")).toHaveClass(balance > 100 ? /red/ : /black/);
   });
 }
+
+test("Only the wager resets between spins", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/color-bet");
+  const bet = page.getByRole("spinbutton");
+  const spin = page.locator("#spin");
+  for (const color of ["Red", "Black"]) {
+    await page.getByText(color, { exact: true }).click();
+    for (const amount of ["5", "10"]) {
+      await bet.fill(amount);
+      await expect(spin).toBeEnabled();
+      await spin.click();
+      await expect(bet).toHaveValue("");
+      await expect(page.locator('button[aria-pressed="true"]')).toHaveText(color);
+      await expect(spin).toBeDisabled();
+    }
+  }
+});
