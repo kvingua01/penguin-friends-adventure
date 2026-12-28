@@ -9,8 +9,14 @@ module.exports = function accounts(app) {
   app.use("/api/points", api);
   const file = process.env.POINTS_DB || (process.env.RAILWAY_VOLUME_MOUNT_PATH && require("node:path").join(process.env.RAILWAY_VOLUME_MOUNT_PATH, "points.sqlite"));
   const secret = process.env.ADMIN_PASSWORD;
-  if (!file || !secret) {
-    api.use((req, res) => res.status(503).json({error:"Account setup is pending. Guest play is available."}));
+  const missing = [];
+  if (!file) missing.push("a persistent volume mounted at /data");
+  if (!secret) missing.push("the ADMIN_PASSWORD service variable");
+  const error = missing.length ? "Accounts unavailable. The site owner needs to add " +
+    missing.join(" and ") + " in Railway and redeploy." : null;
+  api.get("/status", (req,res) => res.set("Cache-Control","no-store").json({error}));
+  if (error) {
+    api.use((req, res) => res.status(503).json({error}));
     return;
   }
   const { DatabaseSync } = require("node:sqlite");

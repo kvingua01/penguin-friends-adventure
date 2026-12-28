@@ -102,6 +102,7 @@ form{padding:12px}
 #wallet select{max-width:68%}
 #wallet p{font-size:14px}
 </style>
+<svg id="winEffects" aria-hidden="true" viewBox="0 0 450 330" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10"></svg>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
 <button id="account">Account</button>
@@ -323,6 +324,7 @@ $('form').onsubmit=async event=>{
   wheel.style.transform='rotate('+angle+'deg)';
   $('#n'+pockets[index]).classList.add('hit');
   credits+=win?amount:-amount;
+  if (win) celebrate();
   $('#result').textContent=pockets[index]+' '+colors[color]+(win?' · Won ':' · Lost ')+amount;
   controls.disabled=false;
   updateBalance();
@@ -381,6 +383,7 @@ $('#slots').onsubmit = async event => {
   const multiplier = distinct === 1 ? triple : distinct === 2 ? 2 : 0;
   const change = amount * (multiplier - 1);
   credits += change;
+  if (change > 0) celebrate();
   $('#slotResult').textContent = multiplier
     ? multiplier + '× · Won ' + change + ' credits'
     : 'No match · Lost ' + amount + ' credits';
@@ -467,6 +470,7 @@ function settle() {
   const reason = score > 21 ? 'Bust' : house > 21 ? 'Dealer busts' :
     natural ? 'Blackjack' : house === 21 && dealer.length === 2 ? 'Dealer blackjack' : 'Hand over';
   credits += change;
+  if (change > 0) celebrate();
   playing = false;
   renderHand(reason + ' · ' + (change === 0 ? 'Push' : (lost ? 'Lost ' : 'Won ') + wager));
   updateBalance();
@@ -532,15 +536,16 @@ function animateRound(duration, paint) {
 
 const palette = ['#ffdf68','#4fffe2','#ff719f','#b993ff','#84ed58','#ff984c'];
 let ballIndex = 0;
-function celebrate(slot) {
+function celebrate(slot = null) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const burst = document.createElementNS(pins.namespaceURI, 'g');
   burst.classList.add('confetti');
   burst.setAttribute('aria-hidden','true');
-  pins.parentNode.append(burst);
+  const board = slot === null ? $('#winEffects') : pins.parentNode;
+  board.append(burst);
   const tiny = prizes[slot] === 0.2;
   const count = tiny ? 3 : prizes[slot] >= 10 ? 64 : 36;
-  const start = 25 + slot * 50;
+  const start = slot === null ? 225 : 25 + slot * 50;
   const pieces = Array.from({length: count}, (_, i) => {
     const piece = document.createElementNS(pins.namespaceURI,'rect');
     piece.setAttribute('width',5);
@@ -588,7 +593,7 @@ async function dropBall() {
   if (inFlight === 1) marker.removeAttribute('visibility');
   $('#pins .landed')?.classList.remove('landed');
   pins.querySelectorAll('rect')[slot].classList.add('landed');
-  if (prizes[slot] === 0.2 || prizes[slot] >= 4) celebrate(slot);
+  if (prizes[slot] === 0.2 || prizes[slot] >= 2) celebrate(slot);
   return [prizes[slot]+'×', prizes[slot]];
 }
 
@@ -634,6 +639,7 @@ function setupRound(form, play) {
     const [label,multiplier] = await play();
     const change = Math.round(amount * (multiplier - 1) * 10) / 10;
     credits += change;
+    if (change > 0) celebrate();
     status.textContent = label+' · '+(change === 0 ? 'Bet returned' : change > 0 ? 'Won '+change : 'Lost '+amount);
     field.disabled = false;
     updateBalance();
@@ -723,7 +729,14 @@ function openWallet(isAdmin) {
   if (games.disabled || busy) return;
   managing = isAdmin;
   wallet.showModal();
-  runRequest(panel);
+  $('#signin').hidden = $('#transfer').hidden = $('#logout').hidden = true;
+  $('#walletTitle').textContent = managing ? 'Admin panel' : 'Player account';
+  runRequest(async () => {
+    const response = await fetch('/api/points/status', {cache:'no-store'});
+    const {error} = await response.json();
+    if (error) throw new Error(error);
+    await panel();
+  });
 }
 $('#account').onclick = () => openWallet(false);
 $('#admin').onclick = () => openWallet(true);
