@@ -47,7 +47,7 @@ test("Inner Plinko pockets pay 2× and 0.2× on both sides", async ({ page }) =>
     await page.getByRole("spinbutton").fill("3");
     await page.getByText("Drop ball").click();
     await expect(page.locator("#pins .landed + text")).toHaveText(multiplier);
-    await expect(page.locator("#plinko p")).toHaveText(multiplier === "2×" ? "2× · Won 3" : "0.2× · Lost 2.4");
+    await expect(page.locator("#plinko p")).toHaveText(multiplier === "2×" ? "2× · Won 3" : "0.2× · Won 0.6 · Net −2.4");
     await expect(page.locator("#balance")).toHaveText(balance);
   }
   await page.getByRole("button", { name: "Horse Racing" }).click();
@@ -129,6 +129,7 @@ test("Both 0.2× pockets briefly show three confetti pieces", async ({page}) => 
     }, rights);
     await page.clock.runFor(2300);
     await expect(page.locator(".confetti rect")).toHaveCount(3);
+    await expect(page.locator("#plinko p")).toHaveText("0.2× · Won 1 · Net −4");
     await page.clock.runFor(350);
     await expect(page.locator(".confetti")).toHaveCount(0);
   }

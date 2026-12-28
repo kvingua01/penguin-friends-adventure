@@ -630,7 +630,7 @@ plinko.onsubmit = async event => {
   inFlight--;
   updateBalance();
   const net = Math.round((payout - amount) * 10) / 10;
-  const result = multiplier === 0 ? 'No payout' : net > 0 ? 'Won ' + net : 'Lost ' + Math.abs(net);
+  const result = multiplier === 0 ? 'No payout' : net > 0 ? 'Won ' + net : 'Won ' + payout + ' · Net −' + Math.abs(net);
   status.textContent = label + ' · ' + result + (inFlight ? ' · In play · ' + inFlight : '');
 };
 setupRound($('#racing'), race);
