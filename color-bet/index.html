@@ -90,7 +90,7 @@ form{padding:12px}
 .falling{filter:drop-shadow(0 0 5px var(--glow))}
 #plinko button.cooling{background:linear-gradient(90deg,#ffc251,#ffe299) left/0% 100% no-repeat #a6b2c7;opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  #plinko button.cooling{animation:refill 200ms linear forwards}
+  #plinko button.cooling{animation:refill 350ms linear forwards}
   @keyframes refill{to{background-size:100% 100%}}
 }
 </style>
@@ -166,7 +166,7 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <g id="pins"></g>
 <circle id="ball" cx="225" cy="12" r="9" fill="#ffdf68" stroke="white" stroke-width="2"/>
 </svg>
-<p role="status">Drop up to five balls per second</p>
+<p role="status">Drop a ball every 0.35 seconds</p>
 <fieldset>
 <label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
 <button>Drop ball</button>
@@ -360,7 +360,7 @@ $('#slots').onsubmit = async event => {
 };
 
 let inFlight = 0;
-const dropDelay = 200;
+const dropDelay = 350;
 let nextDrop = 0;
 const dropButton = $('#plinko button');
 function refreshDropButton() {
