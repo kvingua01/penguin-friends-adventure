@@ -70,6 +70,23 @@ form{padding:12px}
 #turn button{flex:1;padding-inline:5px}
 #deal,#hit{background:#ffdd91;color:#202214}
 #deal{width:100%}
+#games{flex-wrap:wrap}
+.extra{max-width:570px;margin:16px auto;background:linear-gradient(#103760,#161a35)}
+.extra svg{display:block;width:100%;max-height:390px}
+.extra button{background:#ffe299;color:#251d15;width:100%;margin-bottom:14px}
+.extra p{color:#ffe299;font-weight:bold}
+#pins .landed{stroke:white;stroke-width:4}
+#racing{background:linear-gradient(#186046,#073127)}
+#pick{width:50%;padding:10px 4px;background:#092d25;color:white;border:1px solid #dac086;border-radius:9px;font:inherit}
+#track{background:repeating-linear-gradient(90deg,#528544 0 35px,#477d39 35px 70px);border-block:3px solid ivory;position:relative}
+#track:before{content:"";position:absolute;right:0;height:100%;width:12px;background:conic-gradient(white 25%,black 0 50%,white 0 75%,black 0) 0 0/12px 12px}
+.lane{border-bottom:1px dashed #fff9;height:64px;position:relative;text-align:left}
+.lane b{font-size:12px;padding:2px 6px;background:#102319ba;border-radius:4px}
+.lane.champion{background:#ffe15550;outline:2px solid gold}
+.runner{position:absolute;bottom:0;left:0;font-size:32px;width:42px;line-height:40px;transform:scaleX(-1)}
+.lane.run .runner{animation:gallop .24s alternate infinite}
+@keyframes gallop{to{transform:translateY(-4px) scaleX(-1) rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.lane.run .runner{animation:none}}
 </style>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
@@ -77,6 +94,8 @@ form{padding:12px}
 <button data-game="roulette">Roulette</button>
 <button data-game="blackjack">Blackjack</button>
 <button data-game="slots">Slots</button>
+<button data-game="plinko">Plinko</button>
+<button data-game="racing">Horse Racing</button>
 </fieldset>
 <div id="roulette">
 <article>
@@ -135,6 +154,28 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <button id="pull">Spin reels</button>
 </fieldset>
 <small>777 pays 30× · Other triples pay 6× · Any pair pays 2×<br>Returns include your bet. No match loses your bet.</small>
+</form>
+<form id="plinko" class="extra" hidden>
+<svg viewBox="0 0 450 330" aria-label="Plinko board with eight rows of pegs">
+<g id="pins"></g>
+<circle id="ball" cx="225" cy="12" r="9" fill="#ffdf68" stroke="white" stroke-width="2"/>
+</svg>
+<p role="status">Drop a ball to land in a multiplier</p>
+<fieldset>
+<label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
+<button>Drop ball</button>
+</fieldset>
+<small>Each bounce goes left or right. Multipliers include your bet.</small>
+</form>
+<form id="racing" class="extra" hidden>
+<div id="track"></div>
+<p role="status">Pick your horse</p>
+<fieldset>
+<label class="row">Horse<select id="pick"></select></label>
+<label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
+<button>Start race</button>
+</fieldset>
+<small>Four equally likely winners. A win returns 4× including your bet.</small>
 </form>
 <button type="button" id="restart" hidden>Restart with 100 credits</button>
 <script>
@@ -314,7 +355,8 @@ $('#slots').onsubmit = async event => {
 
 function updateBalance() {
   $('#balance').textContent = credits;
-  bet.max = stake.max = slotBet.max = credits;
+  for (const input of document.querySelectorAll('input[type=number]')) input.max = credits;
+  for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits === 0;
   bet.placeholder = '1–' + credits;
   controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits === 0;
   $('#restart').hidden = credits > 0;
@@ -403,5 +445,99 @@ $('#double').onclick = () => {
   player.push(drawCard());
   settle();
 };
+const prizes = [14,4,2,1,0,1,2,4,14];
+const pins = $('#pins');
+for (let row = 0; row < 8; row++) {
+  for (let col = 0; col <= row; col++) {
+    pins.insertAdjacentHTML('beforeend',
+      '<circle fill="#a0e3ff" r="5" cx="'+(225+50*col-25*row)+'" cy="'+(42+32*row)+'"/>');
+  }
+}
+prizes.forEach((value,i) => {
+  const fill = value === 0 ? '#4e5379' : value >= 4 ? '#bc3864' : '#236ca5';
+  pins.insertAdjacentHTML('beforeend',
+    '<g transform="translate('+50*i+' 282)"><rect x="3" y="2" width="44" height="40" rx="7" fill="'+fill+'"/><text x="25" y="28" font-size="17" fill="white" text-anchor="middle">'+value+'×</text></g>');
+});
+
+function animateRound(duration, paint) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return paint(1);
+  return new Promise(resolve => {
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, Math.max(0,(now-start)/duration));
+      paint(t);
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function dropBall() {
+  $('#pins .landed')?.classList.remove('landed');
+  const path = [225];
+  for (let i=0; i<8; i++) path.push(path[i] + (Math.random()<0.5 ? -25 : 25));
+  const ball = $('#ball');
+  await animateRound(2200, t => {
+    const progress = t * 9;
+    const i = Math.min(8,Math.floor(progress));
+    const u = progress-i;
+    ball.setAttribute('cx', path[i] + ((path[i+1] ?? path[i])-path[i])*u);
+    ball.setAttribute('cy', i===8 ? 274 : 28+32*i+(i===7 ? 22 : 32)*u-60*u*(1-u));
+  });
+  const slot = (path[8]-25)/50;
+  pins.querySelectorAll('rect')[slot].classList.add('landed');
+  return [prizes[slot]+'×', prizes[slot]];
+}
+
+const horses = ['Copper','Moonbeam','Jet','Wild Rose'];
+const lanes = horses.map((name,i) => {
+  $('#pick').add(new Option(name,i));
+  const lane = document.createElement('div');
+  lane.className = 'lane';
+  lane.innerHTML = '<b>'+(i+1)+' · '+name+'</b><span class="runner" aria-hidden="true">🏇</span>';
+  $('#track').append(lane);
+  return lane;
+});
+
+async function race() {
+  const winner = Math.floor(Math.random()*horses.length);
+  const times = lanes.map((lane,i) => {
+    lane.className = 'lane run';
+    return i === winner ? 1 : 1.03 + Math.random()*0.18;
+  });
+  const phases = lanes.map(() => Math.random()*Math.PI*2);
+  await animateRound(4800, t => {
+    lanes.forEach((lane,i) => {
+      const p = t/times[i];
+      const distance = p + 0.16*p*(1-p)*Math.sin(10*p+phases[i]);
+      lane.lastElementChild.style.left = 'calc('+distance*100+'% - '+distance*42+'px)';
+    });
+  });
+  lanes.forEach(lane => lane.classList.remove('run'));
+  lanes[winner].classList.add('champion');
+  return [horses[winner]+' wins', winner === $('#pick').selectedIndex ? 4 : 0];
+}
+
+function setupRound(form, play) {
+  const field = form.querySelector('fieldset');
+  const input = form.querySelector('input');
+  const status = form.querySelector('p');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (games.disabled || !input.validity.valid) return;
+    const amount = input.valueAsNumber;
+    games.disabled = field.disabled = true;
+    status.textContent = play === race ? 'Off they go!' : 'Dropping…';
+    const [label,multiplier] = await play();
+    const change = amount*(multiplier-1);
+    credits += change;
+    status.textContent = label+' · '+(change === 0 ? 'Bet returned' : change > 0 ? 'Won '+change : 'Lost '+amount);
+    field.disabled = false;
+    updateBalance();
+  };
+}
+setupRound($('#plinko'), dropBall);
+setupRound($('#racing'), race);
 </script>
 </html>
