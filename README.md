@@ -85,3 +85,11 @@ Manual smoke test: meet Slippy in Lantern Square, return home, use ACT twice in 
 Hosting and HTTPS certificate management remain Railway settings; changing this game does not retry or fix a custom-domain certificate.
 
 Menu → Settings selects Easy (0.7×), Normal (1×), Hard (1.2×), or Extra Hard (1.5×). The multiplier applies to heart movement, monster projectile movement, attack cadence, and hazard timing. Difficulty is saved, defaults to Normal, and selecting it turns off the separate legacy Assist option. Exploration speed and damage remain unchanged.
+
+## Casino accounts
+
+Use Node 22.13 or newer, a single Railway replica, and a persistent volume mounted at `/data`. Railway supplies `RAILWAY_VOLUME_MOUNT_PATH`. Set a strong, private `ADMIN_PASSWORD` in service variables and redeploy. For local use, set `POINTS_DB` to a writable SQLite file outside the checkout. Without storage and the admin secret, account requests are disabled. Use HTTPS in production. Back up the volume before changing storage.
+
+Create a nickname and unique password under Account. New accounts start at zero. The gear in the upper right of Plinko opens the admin sign-in. Select a player and add whole points. Close the panel to end admin access. Admin sessions expire after five minutes and player sessions after one hour. Reopen Account to refresh the balance.
+
+Only admin grants increase saved points. Players can spend points for temporary play credits one for one. Reloading or signing out ends play and discards unused play credits. Guest credits and game results cannot be deposited into an account. Points have no cash value.

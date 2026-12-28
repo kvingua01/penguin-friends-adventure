@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("node:path");
 
 const app = express();
+require("./accounts")(app);
 const port = process.env.PORT || 8080;
 
 for (const asset of ["game.js", "world.js", "style.css"]) {

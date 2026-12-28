@@ -111,7 +111,7 @@ test("Five Plinko balls can launch 350 ms apart", async ({page}) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now()+2000));
   for (let i = 0; i < 5; i++) {
-    await page.locator("#plinko button").evaluate(button => button.click());
+    await page.locator("#plinko button[type=submit]").evaluate(button => button.click());
     await page.clock.runFor(350);
   }
   await expect(page.locator(".falling")).toHaveCount(5);

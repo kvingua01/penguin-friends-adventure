@@ -93,9 +93,18 @@ form{padding:12px}
   #plinko button.cooling{animation:refill 350ms linear forwards}
   @keyframes refill{to{background-size:100% 100%}}
 }
+#plinko{position:relative}
+#admin{position:absolute;top:5px;right:5px;padding:9px;width:42px;background:#102748;color:#ffe299}
+#account{padding:6px 12px;margin:8px;overflow-wrap:anywhere;max-width:90%}
+#wallet{background:#092d25;color:ivory;border:1px solid #dac086;border-radius:18px;width:min(430px,96vw)}
+#wallet::backdrop{background:#000a}
+#wallet form{margin-top:12px}
+#wallet select{max-width:68%}
+#wallet p{font-size:14px}
 </style>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
+<button id="account">Account</button>
 <fieldset id="games" aria-label="Games">
 <button data-game="roulette">Roulette</button>
 <button data-game="blackjack">Blackjack</button>
@@ -162,6 +171,7 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <small>777 pays 30× · Other triples pay 6× · Any pair pays 2×<br>Returns include your bet. No match loses your bet.</small>
 </form>
 <form id="plinko" class="extra" hidden>
+<button type="button" id="admin" aria-label="Admin panel">⚙</button>
 <svg viewBox="0 0 450 330" aria-label="Plinko board with eight rows of pegs">
 <g id="stardust" aria-hidden="true" fill="#a0e3ff" opacity=".45"></g>
 <g id="pins"></g>
@@ -170,7 +180,7 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <p role="status">Drop a ball every 0.35 seconds</p>
 <fieldset>
 <label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
-<button>Drop ball</button>
+<button type="submit">Drop ball</button>
 </fieldset>
 <small>Each bounce goes left or right. Multipliers include your bet.</small>
 </form>
@@ -185,6 +195,24 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <small>Four equally likely winners. A win returns 4× including your bet.</small>
 </form>
 <button type="button" id="restart" hidden>Restart with 100 credits</button>
+<dialog id="wallet">
+  <div class="row"><strong id="walletTitle">Account</strong><button id="dismiss" aria-label="Close">×</button></div>
+  <form id="signin">
+    <label class="row" id="userLabel">Username<input id="username" autocomplete="username" required maxlength="24"></label>
+    <label class="row">Password<input id="pass" type="password" autocomplete="current-password" required maxlength="128"></label>
+    <button>Sign in</button> <button id="register">Create account</button>
+    <p id="terms">Use a nickname and a unique password. Accounts start at 0. Signing in clears guest credits.</p>
+  </form>
+  <form id="transfer" hidden>
+    <label class="row" id="recipient">Player<select id="players"></select></label>
+    <p id="points"></p>
+    <label class="row">Points<input id="amount" type="number" required min="1" max="1000000"></label>
+    <button id="submitPoints"></button>
+    <p id="notice">One point gives one play credit. Transfers are one way. Play credits expire on reload or sign out.</p>
+  </form>
+  <p role="status" id="feedback"></p>
+  <button id="logout" hidden>Sign out</button>
+</dialog>
 <script>
 const $ = selector => document.querySelector(selector);
 const wheel = $('canvas'), ctx = wheel.getContext('2d');
@@ -363,7 +391,7 @@ $('#slots').onsubmit = async event => {
 let inFlight = 0;
 const dropDelay = 350;
 let nextDrop = 0;
-const dropButton = $('#plinko button');
+const dropButton = $('#plinko button[type=submit]');
 function refreshDropButton() {
   const remaining = nextDrop - performance.now();
   dropButton.disabled = credits < 1 || remaining > 0;
@@ -377,11 +405,11 @@ function finishCooldown() {
 function updateBalance() {
   credits = Math.round(credits * 10) / 10;
   $('#balance').textContent = credits;
-  for (const input of document.querySelectorAll('input[type=number]')) input.max = credits;
+  for (const input of document.querySelectorAll('input[type=number]:not(#amount)')) input.max = credits;
   for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits < 1 && !inFlight;
   bet.placeholder = '1–' + credits;
   controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits < 1;
-  $('#restart').hidden = credits >= 1 || inFlight > 0;
+  $('#restart').hidden = !!member || credits >= 1 || inFlight > 0;
   games.disabled = inFlight > 0;
   refreshDropButton();
   validate();
@@ -634,5 +662,117 @@ plinko.onsubmit = async event => {
   status.textContent = label + ' · ' + result + (inFlight ? ' · In play · ' + inFlight : '');
 };
 setupRound($('#racing'), race);
+const wallet = $('#wallet');
+let member = null;
+let admin = null;
+let managing = false;
+let busy = false;
+async function requestPoints(action, body = {}, session = null) {
+  const response = await fetch('/api/points/' + action, {
+    method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.token || '')},
+    body:JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Request failed');
+  return result;
+}
+async function runRequest(task) {
+  if (busy) return;
+  busy = true;
+  $('#feedback').textContent = 'Please wait…';
+  wallet.querySelectorAll('button').forEach(button => button.disabled = true);
+  try {
+    await task();
+  } catch (error) {
+    $('#feedback').textContent = error.message;
+  } finally {
+    busy = false;
+    wallet.querySelectorAll('button').forEach(button => button.disabled = false);
+  }
+}
+async function panel() {
+  const session = managing ? admin : member;
+  $('#feedback').textContent = '';
+  $('#walletTitle').textContent = managing ? 'Admin panel' : member?.name || 'Player account';
+  $('#signin').hidden = !!session;
+  $('#logout').hidden = !session;
+  $('#transfer').hidden = true;
+  $('#userLabel').hidden = $('#username').disabled = $('#register').hidden = $('#terms').hidden = managing;
+  $('#recipient').hidden = !managing;
+  $('#notice').hidden = managing;
+  $('#submitPoints').textContent = managing ? 'Add points' : 'Use points for play';
+  $('#amount').value = '';
+  if (!session) return;
+  if (managing) {
+    const players = await requestPoints('players',{},admin);
+    $('#players').replaceChildren(...players.map(p => new Option(p.name+' · '+p.points,p.name)));
+    if (!players.length) {
+      $('#feedback').textContent = 'No accounts yet.';
+      return;
+    }
+    $('#points').textContent = 'Select an account to credit.';
+  } else {
+    const {points} = await requestPoints('balance',{},member);
+    $('#points').textContent = points + ' account points';
+    $('#amount').max = Math.min(points,1000000);
+  }
+  if (managing) $('#amount').max = 1000000;
+  $('#transfer').hidden = false;
+}
+function openWallet(isAdmin) {
+  if (games.disabled || busy) return;
+  managing = isAdmin;
+  wallet.showModal();
+  runRequest(panel);
+}
+$('#account').onclick = () => openWallet(false);
+$('#admin').onclick = () => openWallet(true);
+wallet.oncancel = event => { if (busy) event.preventDefault(); };
+$('#dismiss').onclick = () => wallet.close();
+wallet.onclose = () => {
+  $('#signin').reset();
+  if (admin) requestPoints('logout',{},admin).catch(()=>{});
+  admin = null;
+};
+$('#signin').onsubmit = event => {
+  event.preventDefault();
+  const action = managing ? 'admin' : event.submitter === $('#register') ? 'register' : 'login';
+  runRequest(async () => {
+    const credentials = {name:$('#username').value.trim(),password:$('#pass').value};
+    $('#pass').value = '';
+    const session = await requestPoints(action,credentials);
+    if (managing) admin = session;
+    else {
+      member = session;
+      credits = 0;
+      $('#account').textContent = member.name + ' · Points';
+      updateBalance();
+    }
+    await panel();
+  });
+};
+$('#transfer').onsubmit = event => {
+  event.preventDefault();
+  runRequest(async () => {
+    const amount = $('#amount').valueAsNumber;
+    const name = $('#players').value;
+    const {points} = await requestPoints(managing ? 'grant' : 'play',{amount,name},managing ? admin : member);
+    if (!managing) {
+      credits += amount;
+      updateBalance();
+    }
+    await panel();
+    if (managing) $('#players').value = name;
+    $('#feedback').textContent = managing ? name+' now has '+points+' points.' : amount+' play credits added.';
+  });
+};
+$('#logout').onclick = () => runRequest(async () => {
+  const session = managing ? admin : member;
+  try { await requestPoints('logout',{},session); }
+  finally {
+    if (managing) { admin = null; wallet.close(); }
+    else location.reload();
+  }
+});
 </script>
 </html>

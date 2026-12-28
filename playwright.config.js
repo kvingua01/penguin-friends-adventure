@@ -15,7 +15,7 @@ module.exports = defineConfig({
   webServer: {
     command: "npm start",
     url: "http://127.0.0.1:18084/health",
-    env: { PORT: "18084" },
+    env: { PORT: "18084", POINTS_DB: ":memory:", ADMIN_PASSWORD: "local-test-only" },
     reuseExistingServer: !process.env.CI,
   },
 });
