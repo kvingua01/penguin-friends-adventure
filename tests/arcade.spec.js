@@ -31,6 +31,7 @@ test("Losses, credit limits and restart", async ({page}) => {
   await page.evaluate(()=>{let i=0; Math.random=()=>i++%2*0.8;});
   await page.getByText("Drop ball").click();
   await expect(page.locator("#balance")).toHaveText("0");
+  await expect(page.locator("#plinko p")).toHaveText("0× · No payout");
   await page.locator("#restart").click();
   await expect(page.locator("#balance")).toHaveText("100");
 });
@@ -130,5 +131,17 @@ test("Both 0.2× pockets briefly show three confetti pieces", async ({page}) => 
     await expect(page.locator(".confetti rect")).toHaveCount(3);
     await page.clock.runFor(350);
     await expect(page.locator(".confetti")).toHaveCount(0);
+  }
+});
+
+test("Plinko background dots continue the staggered peg rows", async ({page}) => {
+  await page.goto("/color-bet?game=plinko");
+  await expect(page.locator("#pins circle")).toHaveCount(36);
+  await expect(page.locator("#stardust circle")).toHaveCount(32);
+  for (let row = 0; row < 8; row++) {
+    const xs = await page.locator(`#plinko circle[cy="${42 + row*32}"]`).evaluateAll(
+      dots => dots.map(dot => dot.cx.baseVal.value).sort((a,b) => a-b)
+    );
+    expect(xs).toEqual(Array.from({length: 9 - row%2}, (_, i) => 25 + 25*(row%2) + 50*i));
   }
 });
