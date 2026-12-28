@@ -87,6 +87,12 @@ form{padding:12px}
 .lane.run .runner{animation:gallop .24s alternate infinite}
 @keyframes gallop{to{transform:translateY(-4px) scaleX(-1) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.lane.run .runner{animation:none}}
+.falling{filter:drop-shadow(0 0 5px var(--glow))}
+#plinko button.cooling{background:linear-gradient(90deg,#ffc251,#ffe299) left/0% 100% no-repeat #a6b2c7;opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  #plinko button.cooling{animation:refill 1s linear forwards}
+  @keyframes refill{to{background-size:100% 100%}}
+}
 </style>
 <main>
 <header><h1>Color Bet · Roulette</h1><div><b id="balance">100</b><br><small>play credits</small></div></header>
@@ -160,7 +166,7 @@ Wins pay even money, including blackjack. Ties return your bet. Double doubles y
 <g id="pins"></g>
 <circle id="ball" cx="225" cy="12" r="9" fill="#ffdf68" stroke="white" stroke-width="2"/>
 </svg>
-<p role="status">Drop more balls while others bounce</p>
+<p role="status">Drop one ball per second</p>
 <fieldset>
 <label class="row">Bet amount<input type="number" min="1" max="100" value="5" required inputmode="numeric"></label>
 <button>Drop ball</button>
@@ -354,6 +360,18 @@ $('#slots').onsubmit = async event => {
 };
 
 let inFlight = 0;
+let nextDrop = 0;
+const dropButton = $('#plinko button');
+function refreshDropButton() {
+  const remaining = nextDrop - performance.now();
+  dropButton.disabled = credits < 1 || remaining > 0;
+  dropButton.classList.toggle('cooling', remaining > 0);
+}
+function finishCooldown() {
+  const remaining = nextDrop - performance.now();
+  if (remaining > 0) setTimeout(finishCooldown, remaining);
+  else refreshDropButton();
+}
 function updateBalance() {
   credits = Math.round(credits * 10) / 10;
   $('#balance').textContent = credits;
@@ -363,7 +381,7 @@ function updateBalance() {
   controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits < 1;
   $('#restart').hidden = credits >= 1 || inFlight > 0;
   games.disabled = inFlight > 0;
-  $('#plinko button').disabled = credits < 1;
+  refreshDropButton();
   validate();
 }
 
@@ -476,6 +494,34 @@ function animateRound(duration, paint) {
   });
 }
 
+const palette = ['#ffdf68','#4fffe2','#ff719f','#b993ff','#84ed58','#ff984c'];
+let ballIndex = 0;
+function celebrate(slot) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const burst = document.createElementNS(pins.namespaceURI, 'g');
+  burst.classList.add('confetti');
+  burst.setAttribute('aria-hidden','true');
+  pins.parentNode.append(burst);
+  const count = prizes[slot] >= 10 ? 64 : 36;
+  const start = 25 + slot * 50;
+  const pieces = Array.from({length: count}, (_, i) => {
+    const piece = document.createElementNS(pins.namespaceURI,'rect');
+    piece.setAttribute('width',5);
+    piece.setAttribute('height',10);
+    piece.setAttribute('fill',palette[i % palette.length]);
+    burst.append(piece);
+    return piece;
+  });
+  animateRound(1250, t => {
+    pieces.forEach((piece,i) => {
+      const x = start + t * (225-start + 300*Math.sin(i*2.4));
+      const y = 280 - t*(650+180*Math.cos(i*5)) + 920*t*t;
+      piece.setAttribute('transform','translate('+x+' '+y+') rotate('+(i*43+t*720)+')');
+    });
+    burst.setAttribute('opacity',Math.min(1,4*(1-t)));
+  }).then(() => burst.remove());
+}
+
 async function dropBall() {
   const marker = $('#ball');
   if (inFlight === 1) $('#pins .landed')?.classList.remove('landed');
@@ -484,6 +530,9 @@ async function dropBall() {
   const ball = marker.cloneNode();
   ball.removeAttribute('id');
   ball.removeAttribute('visibility');
+  const color = palette[ballIndex++ % palette.length];
+  ball.setAttribute('fill',color);
+  ball.style.setProperty('--glow',color);
   ball.classList.add('falling');
   marker.setAttribute('visibility','hidden');
   marker.parentNode.append(ball);
@@ -496,11 +545,13 @@ async function dropBall() {
   });
   const slot = (path[8]-25)/50;
   ball.remove();
+  marker.setAttribute('fill',color);
   marker.setAttribute('cx',path[8]);
   marker.setAttribute('cy',274);
   if (inFlight === 1) marker.removeAttribute('visibility');
   $('#pins .landed')?.classList.remove('landed');
   pins.querySelectorAll('rect')[slot].classList.add('landed');
+  if (prizes[slot] >= 4) celebrate(slot);
   return [prizes[slot]+'×', prizes[slot]];
 }
 
@@ -555,7 +606,9 @@ const plinko = $('#plinko');
 plinko.onsubmit = async event => {
   event.preventDefault();
   const input = plinko.querySelector('input');
-  if (!input.validity.valid || credits < 1) return;
+  if (performance.now() < nextDrop || !input.validity.valid || credits < 1) return;
+  nextDrop = performance.now() + 1000;
+  setTimeout(finishCooldown, 1000);
   const amount = input.valueAsNumber;
   const status = plinko.querySelector('p');
   credits -= amount;

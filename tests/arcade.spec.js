@@ -56,26 +56,36 @@ test("Inner Plinko pockets pay 2× and 0.2× on both sides", async ({ page }) =>
   await expect(page.locator("#restart")).toBeVisible();
 });
 
-test("Concurrent drops reserve each wager and settle independently", async ({page}) => {
+test("Plinko enforces a second between drops and celebrates both high payouts", async ({page}) => {
   await page.goto("/color-bet?game=plinko");
-  const pending = await page.evaluate(() => {
-    const form = document.querySelector("#plinko");
-    const input = form.querySelector("input");
-    input.value = "1";
-    Math.random = () => 0;
-    for (let i = 0; i < 50; i++) form.requestSubmit();
-    input.value = "50";
-    Math.random = () => 0.99;
-    form.requestSubmit();
-    form.requestSubmit();
-    return [document.querySelectorAll(".falling").length,
-      document.querySelector("#balance").textContent,
-      document.querySelector("#restart").hidden];
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+2000));
+  await page.evaluate(() => {
+    let draws = 0;
+    Math.random = () => draws++ === 8 ? 0.8 : 0;
+    document.querySelector("#plinko").requestSubmit();
   });
-  expect(pending).toEqual([51, "0", true]);
-  await expect(page.locator(".falling")).toHaveCount(0);
-  await expect(page.locator("#balance")).toHaveText("1200");
-  await expect(page.getByText("Drop ball")).toBeEnabled();
+  const drop = page.getByText("Drop ball");
+  await page.clock.runFor(999);
+  await expect(drop).toBeDisabled();
+  await page.locator("#plinko").evaluate(form => form.requestSubmit());
+  await expect(page.locator("#balance")).toHaveText("95");
+  await page.clock.runFor(1);
+  await expect(drop).toBeEnabled();
+  await page.getByRole("spinbutton").fill("95");
+  await page.locator("#plinko").evaluate(form => form.requestSubmit());
+  const colors = await page.locator(".falling").evaluateAll(nodes => nodes.map(n => n.getAttribute("fill")));
+  expect(new Set(colors).size).toBe(2);
+  await expect(page.locator("#balance")).toHaveText("0");
+  await expect(page.locator("#restart")).toBeHidden();
+  await page.clock.runFor(1300);
+  await expect(page.locator(".confetti")).toHaveCount(1);
+  await expect(page.locator("#balance")).toHaveText("60");
+  await page.clock.runFor(1000);
+  await expect(page.locator(".confetti")).toHaveCount(2);
+  await expect(page.locator("#balance")).toHaveText("487.5");
+  await page.clock.runFor(1400);
+  await expect(page.locator(".confetti, .falling")).toHaveCount(0);
 });
 
 test("Plinko returns 90% across all 256 equally likely paths", async ({ page }) => {
