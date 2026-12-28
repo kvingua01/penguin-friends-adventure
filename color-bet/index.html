@@ -51,7 +51,7 @@ form{padding:12px}
 </figure>
 <form>
 <fieldset>
-<div class="row"><b>Color bets</b><strong id="odds"></strong></div>
+<strong>Color bets</strong>
 <div id="grid" aria-hidden="true"></div>
 <section>
 <button type="button" class="red" aria-pressed="false">Red</button>
@@ -71,7 +71,6 @@ const wheel = $('canvas'), ctx = wheel.getContext('2d');
 const pockets = [32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const colors = ['Red','Black'];
 const chance = new URLSearchParams(location.search).get('mode') === 'even' ? .5 : .4;
-$('#odds').textContent = chance*100 + '% win chance';
 
 ctx.translate(480,480);
 function circle(radius,fill) {

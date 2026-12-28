@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 
-for (const [letter, odds, balance] of [["b", 50, 110], ["d", 40, 90], ["D", 40, 90]]) {
+for (const [letter, balance] of [["b", 110], ["d", 90], ["D", 90]]) {
   test("Title shortcut " + letter + " opens roulette", async ({ page }) => {
     await page.goto("/");
     const popup = page.waitForEvent("popup");
@@ -9,7 +9,7 @@ for (const [letter, odds, balance] of [["b", 50, 110], ["d", 40, 90], ["D", 40, 
     await table.emulateMedia({ reducedMotion: "reduce" });
     await table.setViewportSize({width:360,height:780});
     expect(await table.locator("#grid span").evaluateAll(cells => new Set(cells.map(cell => cell.offsetLeft)).size)).toBe(12);
-    await expect(table.locator("#odds")).toContainText(odds+"%");
+    await expect(table.locator("body")).not.toContainText(/win chance|%/i);
     await table.evaluate(() => Math.random = () => 0.45);
     await table.getByText("Red", {exact:true}).click();
     await table.getByRole("spinbutton").fill("10");
