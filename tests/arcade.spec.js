@@ -78,7 +78,7 @@ test("Concurrent drops reserve each wager and settle independently", async ({pag
   await expect(page.getByText("Drop ball")).toBeEnabled();
 });
 
-test("Plinko returns 85% across all 256 equally likely paths", async ({ page }) => {
+test("Plinko returns 90% across all 256 equally likely paths", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/color-bet?game=plinko");
   const total = await page.evaluate(async () => {
@@ -91,5 +91,5 @@ test("Plinko returns 85% across all 256 equally likely paths", async ({ page }) 
     }
     return returned;
   });
-  expect(total / (256 * 10)).toBe(0.85);
+  expect(total / (256 * 10)).toBe(0.90);
 });
