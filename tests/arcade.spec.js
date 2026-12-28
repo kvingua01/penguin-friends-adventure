@@ -34,3 +34,21 @@ test("Losses, credit limits and restart", async ({page}) => {
   await page.locator("#restart").click();
   await expect(page.locator("#balance")).toHaveText("100");
 });
+
+test("All four inner Plinko pockets return one fifth of the bet", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/color-bet?game=plinko");
+  for (const [rights, balance] of [[2,"97.6"], [3,"95.2"], [5,"92.8"], [6,"90.4"]]) {
+    await page.evaluate(n => { Math.random = () => n-- > 0 ? 0.75 : 0.25; }, rights);
+    await page.getByRole("spinbutton").fill("3");
+    await page.getByText("Drop ball").click();
+    await expect(page.locator("#pins .landed + text")).toHaveText("0.2×");
+    await expect(page.locator("#balance")).toHaveText(balance);
+  }
+  await page.getByRole("button", { name: "Horse Racing" }).click();
+  await page.getByRole("spinbutton").fill("90");
+  await page.evaluate(() => Math.random = () => 0.8);
+  await page.getByText("Start race").click();
+  await expect(page.locator("#balance")).toHaveText("0.4");
+  await expect(page.locator("#restart")).toBeVisible();
+});

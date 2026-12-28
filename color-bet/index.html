@@ -354,12 +354,13 @@ $('#slots').onsubmit = async event => {
 };
 
 function updateBalance() {
+  credits = Math.round(credits * 10) / 10;
   $('#balance').textContent = credits;
   for (const input of document.querySelectorAll('input[type=number]')) input.max = credits;
-  for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits === 0;
+  for (const field of document.querySelectorAll('.extra fieldset')) field.hidden = credits < 1;
   bet.placeholder = '1–' + credits;
-  controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits === 0;
-  $('#restart').hidden = credits > 0;
+  controls.hidden = $('#slotControls').hidden = $('#actions').hidden = credits < 1;
+  $('#restart').hidden = credits >= 1;
   games.disabled = false;
   validate();
 }
@@ -445,7 +446,7 @@ $('#double').onclick = () => {
   player.push(drawCard());
   settle();
 };
-const prizes = [14,4,2,1,0,1,2,4,14];
+const prizes = [14, 4, 0.2, 0.2, 0, 0.2, 0.2, 4, 14];
 const pins = $('#pins');
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col <= row; col++) {
@@ -530,7 +531,7 @@ function setupRound(form, play) {
     games.disabled = field.disabled = true;
     status.textContent = play === race ? 'Off they go!' : 'Dropping…';
     const [label,multiplier] = await play();
-    const change = amount*(multiplier-1);
+    const change = Math.round(amount * (multiplier - 1) * 10) / 10;
     credits += change;
     status.textContent = label+' · '+(change === 0 ? 'Bet returned' : change > 0 ? 'Won '+change : 'Lost '+amount);
     field.disabled = false;
