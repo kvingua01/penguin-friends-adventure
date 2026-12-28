@@ -56,7 +56,7 @@ test("Inner Plinko pockets pay 2× and 0.2× on both sides", async ({ page }) =>
   await expect(page.locator("#restart")).toBeVisible();
 });
 
-test("Plinko enforces a second between drops and celebrates both high payouts", async ({page}) => {
+test("Plinko enforces 200 ms between drops and celebrates both high payouts", async ({page}) => {
   await page.goto("/color-bet?game=plinko");
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now()+2000));
@@ -66,7 +66,7 @@ test("Plinko enforces a second between drops and celebrates both high payouts", 
     document.querySelector("#plinko").requestSubmit();
   });
   const drop = page.getByText("Drop ball");
-  await page.clock.runFor(999);
+  await page.clock.runFor(199);
   await expect(drop).toBeDisabled();
   await page.locator("#plinko").evaluate(form => form.requestSubmit());
   await expect(page.locator("#balance")).toHaveText("95");
@@ -78,10 +78,10 @@ test("Plinko enforces a second between drops and celebrates both high payouts", 
   expect(new Set(colors).size).toBe(2);
   await expect(page.locator("#balance")).toHaveText("0");
   await expect(page.locator("#restart")).toBeHidden();
-  await page.clock.runFor(1300);
+  await page.clock.runFor(2100);
   await expect(page.locator(".confetti")).toHaveCount(1);
   await expect(page.locator("#balance")).toHaveText("60");
-  await page.clock.runFor(1000);
+  await page.clock.runFor(200);
   await expect(page.locator(".confetti")).toHaveCount(2);
   await expect(page.locator("#balance")).toHaveText("487.5");
   await page.clock.runFor(1400);
@@ -102,4 +102,16 @@ test("Plinko returns 90% across all 256 equally likely paths", async ({ page }) 
     return returned;
   });
   expect(total / (256 * 10)).toBe(0.90);
+});
+
+test("Five Plinko balls can launch in one second", async ({page}) => {
+  await page.goto("/color-bet?game=plinko");
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+2000));
+  for (let i = 0; i < 5; i++) {
+    await page.locator("#plinko button").evaluate(button => button.click());
+    await page.clock.runFor(200);
+  }
+  await expect(page.locator(".falling")).toHaveCount(5);
+  await expect(page.locator("#balance")).toHaveText("75");
 });
