@@ -86,7 +86,7 @@ if (zero) {
 }
 
 function spinColor(draw, selected) {
-  if (zero) return draw < .49 ? 0 : draw < .98 ? 1 : 2;
+  if (zero) return draw < 17 / 35 ? 0 : draw < 34 / 35 ? 1 : 2;
   return draw < (mode === 'even' ? .5 : .4) ? selected : 1-selected;
 }
 

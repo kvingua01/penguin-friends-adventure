@@ -15,7 +15,7 @@ npm start
 
 The server binds `0.0.0.0` on `process.env.PORT || 8080`. Railway's start command is `npm start`; set domain target ports to the actual application port. `/health` returns `{"status":"ok"}`. The root `index.html` loads the explicitly served `/world.js`, `/game.js`, and `/style.css`; there is no public folder. Other repository files are not exposed.
 
-Open `/color-bet` for weighted roulette with separate play credits. On the title screen, click the b in “bigger” for 50% odds or the d in “world” for 40%. Click the first n in “penguin” for 49% red, 49% black and 2% green. The penguin adventure stays at `/`.
+Open `/color-bet` for weighted roulette with separate play credits. On the title screen, click the b in “bigger” for 50% odds or the d in “world” for 40%. Click the first n in “penguin” for a 1 in 35 chance of green and a 17 in 35 chance each of red and black. The penguin adventure stays at `/`.
 
 ## Play
 

@@ -56,7 +56,7 @@ test("Repeat a bet until the balance is too low", async ({ page }) => {
   await expect(spin).toBeEnabled();
 });
 
-test("First n in penguin opens 49/49/2 roulette with a playable zero", async ({ page }) => {
+test("First n in penguin opens roulette with a 1 in 35 chance of green", async ({ page }) => {
   await page.goto("/");
   const popup = page.waitForEvent("popup");
   await page.getByRole("link", { name: "n", exact: true }).click();
@@ -64,7 +64,12 @@ test("First n in penguin opens 49/49/2 roulette with a playable zero", async ({ 
   await table.emulateMedia({ reducedMotion: "reduce" });
   await table.setViewportSize({ width: 360, height: 780 });
   await expect(table.locator("#grid span")).toHaveCount(37);
-  for (const [draw, color, balance] of [[0.48999,"Red",90],[0.49,"Black",80],[0.97999,"Black",70],[0.98,"Green",80]]) {
+  for (const [draw, color, balance] of [
+    [17 / 35 - Number.EPSILON, "Red", 90],
+    [17 / 35, "Black", 80],
+    [34 / 35 - Number.EPSILON, "Black", 70],
+    [34 / 35, "Green", 80],
+  ]) {
     await table.evaluate(value => Math.random = () => value, draw);
     if (balance === 90) {
       await table.locator("button.green").click();
