@@ -58,6 +58,7 @@ form{padding:12px}
 <button type="button" class="black" aria-pressed="false">Black</button>
 </section>
 <label class="row">Bet amount<input type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" required></label>
+<p id="limit" role="status" hidden>Lower your bet to fit your balance.</p>
 <button id="spin" disabled>Spin wheel</button>
 </fieldset>
 <button type="button" id="restart" hidden>Restart with 100 credits</button>
@@ -131,6 +132,7 @@ for(let n=1;n<=36;n++){
 const bet=$('input'), controls=$('fieldset'), buttons=document.querySelectorAll('section button');
 let credits=100, choice=null, angle=0;
 function validate(){
+  document.getElementById('limit').hidden = !bet.validity.rangeOverflow;
   $('#spin').disabled=choice===null || !bet.validity.valid;
 }
 bet.oninput=validate;
@@ -163,7 +165,6 @@ $('form').onsubmit=async event=>{
   credits+=win?amount:-amount;
   $('#balance').textContent=credits;
   $('#result').textContent=pockets[index]+' '+colors[color]+(win?' · Won ':' · Lost ')+amount;
-  bet.value='';
   bet.max=credits;
   bet.placeholder='1–'+credits;
   controls.disabled=false;

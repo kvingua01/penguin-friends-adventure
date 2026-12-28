@@ -19,7 +19,7 @@ for (const [letter, balance] of [["b", 110], ["d", 90], ["D", 90]]) {
   });
 }
 
-test("Only the wager resets between spins", async ({ page }) => {
+test("Color and wager persist between spins", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/color-bet");
   const bet = page.getByRole("spinbutton");
@@ -30,9 +30,28 @@ test("Only the wager resets between spins", async ({ page }) => {
       await bet.fill(amount);
       await expect(spin).toBeEnabled();
       await spin.click();
-      await expect(bet).toHaveValue("");
+      await expect(bet).toHaveValue(amount);
       await expect(page.locator('button[aria-pressed="true"]')).toHaveText(color);
-      await expect(spin).toBeDisabled();
+      await expect(spin).toBeEnabled();
     }
   }
+});
+
+test("Repeat a bet until the balance is too low", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/color-bet");
+  await page.evaluate(() => Math.random = () => 0.8);
+  await page.getByText("Red", { exact: true }).click();
+  const bet = page.getByRole("spinbutton");
+  const spin = page.locator("#spin");
+  await bet.fill("40");
+  for (const balance of ["60", "20"]) {
+    await spin.click();
+    await expect(page.locator("#balance")).toHaveText(balance);
+    await expect(bet).toHaveValue("40");
+  }
+  await expect(spin).toBeDisabled();
+  await expect(page.locator("#limit")).toBeVisible();
+  await bet.fill("20");
+  await expect(spin).toBeEnabled();
 });
