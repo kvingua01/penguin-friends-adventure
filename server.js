@@ -10,6 +10,10 @@ for (const asset of ["game.js", "world.js", "style.css"]) {
   );
 }
 
+app.get("/color-bet", (_req, res) => {
+  res.sendFile(path.join(__dirname, "color-bet", "index.html"));
+});
+
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
