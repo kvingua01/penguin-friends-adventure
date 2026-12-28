@@ -35,21 +35,24 @@ test("Losses, credit limits and restart", async ({page}) => {
   await expect(page.locator("#balance")).toHaveText("100");
 });
 
-test("All four inner Plinko pockets return one fifth of the bet", async ({ page }) => {
+test("Inner Plinko pockets pay 2× and 0.2× on both sides", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/color-bet?game=plinko");
-  for (const [rights, balance] of [[2,"97.6"], [3,"95.2"], [5,"92.8"], [6,"90.4"]]) {
+  for (const [rights, multiplier, balance] of [
+    [2, "2×", "103"], [3, "0.2×", "100.6"],
+    [5, "0.2×", "98.2"], [6, "2×", "101.2"],
+  ]) {
     await page.evaluate(n => { Math.random = () => n-- > 0 ? 0.75 : 0.25; }, rights);
     await page.getByRole("spinbutton").fill("3");
     await page.getByText("Drop ball").click();
-    await expect(page.locator("#pins .landed + text")).toHaveText("0.2×");
+    await expect(page.locator("#pins .landed + text")).toHaveText(multiplier);
     await expect(page.locator("#balance")).toHaveText(balance);
   }
   await page.getByRole("button", { name: "Horse Racing" }).click();
-  await page.getByRole("spinbutton").fill("90");
+  await page.getByRole("spinbutton").fill("101");
   await page.evaluate(() => Math.random = () => 0.8);
   await page.getByText("Start race").click();
-  await expect(page.locator("#balance")).toHaveText("0.4");
+  await expect(page.locator("#balance")).toHaveText("0.2");
   await expect(page.locator("#restart")).toBeVisible();
 });
 
