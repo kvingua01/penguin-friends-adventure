@@ -46,6 +46,7 @@ test("Inner Plinko pockets pay 2× and 0.2× on both sides", async ({ page }) =>
     await page.getByRole("spinbutton").fill("3");
     await page.getByText("Drop ball").click();
     await expect(page.locator("#pins .landed + text")).toHaveText(multiplier);
+    await expect(page.locator("#plinko p")).toHaveText(multiplier === "2×" ? "2× · Won 3" : "0.2× · Lost 2.4");
     await expect(page.locator("#balance")).toHaveText(balance);
   }
   await page.getByRole("button", { name: "Horse Racing" }).click();
