@@ -844,7 +844,7 @@ function title() {
   updateHud();
   const saved = readSave();
   panel(
-    '<div class="eyebrow">48 CONNECTE<a class="table-link" target="_blank" rel="noopener" href="/color-bet">D</a> ROOMS · FOUR CHAPTERS</div><h2>A <a class="table-link" target="_blank" rel="noopener" href="/color-bet?mode=even">b</a>igger worl<a class="table-link" target="_blank" rel="noopener" href="/color-bet">d</a>.<br>A braver little penguin.</h2><p>Explore forests, villages, caves, ruins, and royal halls as Flippy, a baby emperor penguin with a very big promise. Leave home, explore Boonona Bay, and cross the Orca Kingdom to bring your best friend back.</p><small>Move: WASD / arrows · Sprint: Shift · Talk: E / Space<br>In battle, time your strike, then move the heart to dodge.<br>M opens your room map. Rest at lanterns to set your checkpoint for defeat.</small>',
+    '<div class="eyebrow">48 CONNECTE<a class="table-link" target="_blank" rel="noopener" href="/color-bet">D</a> ROOMS · FOUR CHAPTERS</div><h2>A <a class="table-link" target="_blank" rel="noopener" href="/color-bet?mode=even">b</a>igger worl<a class="table-link" target="_blank" rel="noopener" href="/color-bet">d</a>.<br>A braver little pe<a class="table-link" target="_blank" rel="noopener" href="/color-bet?mode=zero">n</a>guin.</h2><p>Explore forests, villages, caves, ruins, and royal halls as Flippy, a baby emperor penguin with a very big promise. Leave home, explore Boonona Bay, and cross the Orca Kingdom to bring your best friend back.</p><small>Move: WASD / arrows · Sprint: Shift · Talk: E / Space<br>In battle, time your strike, then move the heart to dodge.<br>M opens your room map. Rest at lanterns to set your checkpoint for defeat.</small>',
   );
   const bs = [];
   if (saved)

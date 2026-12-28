@@ -55,3 +55,24 @@ test("Repeat a bet until the balance is too low", async ({ page }) => {
   await bet.fill("20");
   await expect(spin).toBeEnabled();
 });
+
+test("First n in penguin opens 48/48/4 roulette with a playable zero", async ({ page }) => {
+  await page.goto("/");
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "n", exact: true }).click();
+  const table = await popup;
+  await table.emulateMedia({ reducedMotion: "reduce" });
+  await table.setViewportSize({ width: 360, height: 780 });
+  await expect(table.locator("#grid span")).toHaveCount(37);
+  for (const [draw, color, balance] of [[0.47999,"Red",90],[0.48,"Black",80],[0.95999,"Black",70],[0.96,"Green",80]]) {
+    await table.evaluate(value => Math.random = () => value, draw);
+    if (balance === 90) {
+      await table.locator("button.green").click();
+      await table.getByRole("spinbutton").fill("10");
+    }
+    await table.locator("#spin").click();
+    await expect(table.locator("#balance")).toHaveText(String(balance));
+    await expect(table.locator("#result")).toContainText(color);
+  }
+  await expect(table.locator(".hit")).toHaveText("0");
+});
